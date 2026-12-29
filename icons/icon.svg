@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="108" fill="#1A2026"/>
+  <rect x="28" y="28" width="456" height="456" rx="84" fill="none" stroke="#D96B00" stroke-width="10" opacity="0.35"/>
+  <!-- Clipboard -->
+  <rect x="128" y="106" width="256" height="316" rx="28" fill="#F5F3EE"/>
+  <rect x="196" y="76" width="120" height="52" rx="16" fill="#D96B00"/>
+  <circle cx="256" cy="96" r="10" fill="#1A2026"/>
+  <!-- Lines -->
+  <rect x="168" y="168" width="144" height="16" rx="8" fill="#1A2026" opacity="0.85"/>
+  <rect x="168" y="206" width="176" height="14" rx="7" fill="#5A6570" opacity="0.5"/>
+  <rect x="168" y="236" width="128" height="14" rx="7" fill="#5A6570" opacity="0.5"/>
+  <!-- Camera lens badge -->
+  <circle cx="326" cy="340" r="82" fill="#D96B00" stroke="#1A2026" stroke-width="16"/>
+  <circle cx="326" cy="340" r="42" fill="#1A2026"/>
+  <circle cx="326" cy="340" r="22" fill="#F5F3EE" opacity="0.9"/>
+  <circle cx="316" cy="330" r="7" fill="#D96B00"/>
+  <!-- Check line -->
+  <path d="M170 330 l18 18 l36 -38" fill="none" stroke="#1E7B4F" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

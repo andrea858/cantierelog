@@ -1,0 +1,21 @@
+{
+  "name": "CantiereLog — Verbali & Foto di Cantiere",
+  "short_name": "CantiereLog",
+  "description": "App offline-first per sopralluoghi in cantiere: scatta foto, allegale al verbale, aggiungi note e annotazioni, esporta il PDF.",
+  "lang": "it-IT",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#1A2026",
+  "background_color": "#F5F3EE",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
