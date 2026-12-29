@@ -11,7 +11,7 @@ App **mobile-first e offline-first** (PWA) per sopralluoghi in cantiere: gestisc
 - **Collegamento foto ↔ note**: ogni foto può essere collegata a una nota specifica del verbale (oppure lasciata come allegato generale).
 - **Firme touch/mouse**: riquadri firma per Direttore Lavori / Tecnico e Impresa / Referente di cantiere.
 - **Esportazione PDF / Stampa A4 & Condivisione**: anteprima professionale pronta per `Stampa → Salva come PDF` con note, foto numerate (`Foto 1`, `Foto 2`...), riferimenti e firme; pulsante per condividere/copiare il riepilogo testuale.
-- **Offline-first & Backup JSON**: tutto viene salvato localmente sul dispositivo in `IndexedDB` (zero account, zero dipendenze esterne). Puoi esportare e reimportare un file `.json` completo (incluse foto e firme).
+- **Offline-first & Invio diretto Backup**: tutto viene salvato localmente sul dispositivo in `IndexedDB` (zero account, zero dipendenze esterne). Dalla sezione **Archivio & Backup** puoi **inviare direttamente il backup `.json`** (Drive, WhatsApp, Email, Telegram, AirDrop su smartphone tramite Web Share API), preparare una bozza email con destinatario predefinito, scaricare/importare il file `.json` e vedere data/ora dell'ultimo backup.
 
 ## Come avviarla
 
