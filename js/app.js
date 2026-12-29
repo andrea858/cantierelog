@@ -43,7 +43,8 @@
     edit: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
     download: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
     building: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-4h6v4"/></svg>`,
-    pen: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>`
+    pen: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>`,
+    mail: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>`
   };
 
   /* ---------------- Data Loading ---------------- */
@@ -1053,8 +1054,36 @@
   }
 
   /* ---------------- View: Archivio & Backup ---------------- */
+  async function buildBackupPackage() {
+    const payload = await db.exportAllData();
+    const jsonStr = JSON.stringify(payload);
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const fname = `cantierelog-backup-${u.todayISO()}-${hh}${mm}.json`;
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const file = typeof File === 'function' ? new File([blob], fname, { type: 'application/json' }) : null;
+    const summary = `Backup CantiereLog del ${u.formatDateTimeIT(now.getTime())}: ${payload.cantieri.length} cantieri, ${payload.verbali.length} verbali, ${payload.foto.length} foto (${u.formatBytes(blob.size)}).`;
+    return { payload, jsonStr, fname, blob, file, summary };
+  }
+
+  function supportsFileShare(file) {
+    if (!file || !navigator.share || !navigator.canShare) return false;
+    try {
+      return navigator.canShare({ files: [file] });
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function renderArchivioView(root) {
-    const est = await db.estimateStorage();
+    const [est, lastBackupAt, savedEmail] = await Promise.all([
+      db.estimateStorage(),
+      db.getMeta('lastBackupAt'),
+      db.getMeta('backupEmail')
+    ]);
+    const canNativeShare = Boolean(navigator.share);
+
     root.innerHTML = `
       <div class="archive-grid">
         <div class="card card-pad" style="display:flex; flex-direction:column; gap:12px;">
@@ -1083,13 +1112,40 @@
         </div>
 
         <div class="card card-pad" style="display:flex; flex-direction:column; gap:12px;">
-          <h2 style="margin:0; font-size:17px;">Backup e Trasferimento Dati</h2>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <h2 style="margin:0; font-size:17px;">Invio diretto Backup</h2>
+            ${
+              lastBackupAt
+                ? `<span class="badge badge-firmato">Ultimo: ${u.esc(u.formatDateTimeIT(lastBackupAt))}</span>`
+                : `<span class="badge badge-in_corso">Nessun backup inviato</span>`
+            }
+          </div>
           <p style="margin:0; font-size:13.5px; color:var(--ink-secondary);">
-            Esporta tutto in un unico file <code>.json</code> (cantieri, verbali, note, firme e foto) per conservarlo o importarlo su un altro dispositivo (es. dal telefono al PC).
+            Invia direttamente il file di backup completo (<code>.json</code> con cantieri, verbali, note, firme e foto) su <strong>Google Drive, WhatsApp, Email, Telegram</strong> o AirDrop.
+          </p>
+          <div style="display:flex; flex-wrap:wrap; gap:9px;">
+            <button type="button" class="btn btn-primary" id="ar-send-share" style="flex:1 1 200px;">${ICONS.share} ${canNativeShare ? 'Invia Backup (Drive / App)' : 'Prepara e Scarica Backup'}</button>
+            <button type="button" class="btn" id="ar-export">${ICONS.download} Scarica JSON</button>
+          </div>
+          <div class="field" style="padding-top:10px; border-top:1px dashed var(--border);">
+            <label for="ar-backup-email">Email destinatario predefinita (opzionale)</label>
+            <div class="field-row-inline">
+              <input id="ar-backup-email" type="email" value="${u.esc(savedEmail || '')}" placeholder="es. ufficio@tuodominio.it">
+              <button type="button" class="btn btn-dark" id="ar-send-email" style="flex-shrink:0;">${ICONS.mail} Email</button>
+            </div>
+            <span style="font-size:11.5px; color:var(--ink-muted); line-height:1.4;">
+              Su smartphone usa <strong>Invia Backup (Drive / App)</strong> per allegare automaticamente il file. Il tasto <strong>Email</strong> scarica il file e apre una bozza già indirizzata (ti basta allegare il <code>.json</code> scaricato).
+            </span>
+          </div>
+        </div>
+
+        <div class="card card-pad" style="display:flex; flex-direction:column; gap:12px;">
+          <h2 style="margin:0; font-size:17px;">Ripristino / Importa Backup</h2>
+          <p style="margin:0; font-size:13.5px; color:var(--ink-secondary);">
+            Se hai un file di backup <code>.json</code> (es. salvato su Google Drive o inviato dal telefono al PC), importalo qui per unire o ripristinare tutti i dati.
           </p>
           <div style="display:flex; flex-wrap:wrap; gap:10px;">
-            <button type="button" class="btn btn-primary" id="ar-export">${ICONS.download} Esporta Backup JSON</button>
-            <button type="button" class="btn" id="ar-import">Importa Backup JSON</button>
+            <button type="button" class="btn btn-dark" id="ar-import">${ICONS.upload} Importa Backup JSON</button>
           </div>
         </div>
 
@@ -1106,12 +1162,67 @@
       </div>
     `;
 
+    const emailInput = root.querySelector('#ar-backup-email');
+    emailInput.addEventListener('change', async () => {
+      await db.setMeta('backupEmail', emailInput.value.trim());
+    });
+
+    const markBackupDone = async () => {
+      await db.setMeta('lastBackupAt', Date.now());
+      renderArchivioView(root);
+    };
+
+    root.querySelector('#ar-send-share').addEventListener('click', async () => {
+      u.toast('Preparazione backup…', 'info', 1600);
+      try {
+        const pkg = await buildBackupPackage();
+        if (supportsFileShare(pkg.file)) {
+          await navigator.share({
+            files: [pkg.file],
+            title: `Backup CantiereLog ${u.formatDateIT(u.todayISO())}`,
+            text: pkg.summary
+          });
+          u.toast('Backup inviato con successo!', 'ok');
+          await markBackupDone();
+        } else {
+          u.downloadFile(pkg.fname, pkg.blob, 'application/json');
+          u.toast('File backup scaricato! Caricalo su Google Drive o invialo via email.', 'ok', 4200);
+          await markBackupDone();
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        u.toast('Impossibile aprire la condivisione diretta: provo il download.', 'info', 2500);
+        try {
+          const pkg = await buildBackupPackage();
+          u.downloadFile(pkg.fname, pkg.blob, 'application/json');
+          await markBackupDone();
+        } catch (_) {
+          u.toast('Errore durante la creazione del backup.', 'err');
+        }
+      }
+    });
+
     root.querySelector('#ar-export').addEventListener('click', async () => {
-      u.toast('Preparazione backup…', 'info', 1800);
-      const payload = await db.exportAllData();
-      const fname = `cantierelog-backup-${u.todayISO()}.json`;
-      u.downloadFile(fname, JSON.stringify(payload), 'application/json');
-      u.toast(`Backup esportato (${payload.verbali.length} verbali, ${payload.foto.length} foto)`, 'ok');
+      u.toast('Preparazione backup…', 'info', 1600);
+      const pkg = await buildBackupPackage();
+      u.downloadFile(pkg.fname, pkg.blob, 'application/json');
+      u.toast(`Backup scaricato (${pkg.payload.verbali.length} verbali, ${pkg.payload.foto.length} foto)`, 'ok');
+      await markBackupDone();
+    });
+
+    root.querySelector('#ar-send-email').addEventListener('click', async () => {
+      const to = emailInput.value.trim();
+      await db.setMeta('backupEmail', to);
+      const pkg = await buildBackupPackage();
+      u.downloadFile(pkg.fname, pkg.blob, 'application/json');
+
+      const subject = encodeURIComponent(`Backup CantiereLog — ${u.formatDateIT(u.todayISO())}`);
+      const body = encodeURIComponent(
+        `${pkg.summary}\n\nFile di backup scaricato: ${pkg.fname}\n(Allega questo file .json all'email prima di inviare.)`
+      );
+      window.location.href = `mailto:${encodeURIComponent(to)}?subject=${subject}&body=${body}`;
+      u.toast(`Backup scaricato (${pkg.fname}). Allegalo alla bozza email aperta!`, 'ok', 4800);
+      await markBackupDone();
     });
 
     root.querySelector('#ar-import').addEventListener('click', () => {
